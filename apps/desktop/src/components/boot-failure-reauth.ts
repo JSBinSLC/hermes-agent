@@ -45,6 +45,32 @@ export function isRemoteReauthFailure(config: DesktopConnectionConfig | null | u
   )
 }
 
+// Some OAuth failures happen after the cheap "do I have cookies?" check has
+// passed: the gateway may reject ticket minting because the access/refresh
+// pair is stale. In that case DesktopConnectionConfig can still report
+// `remoteOauthConnected=true`, but the boot error itself carries the actionable
+// OAuth reauth signal from the main process.
+export function isRemoteOauthBootFailure(
+  config: DesktopConnectionConfig | null | undefined,
+  errorMessage: string | null | undefined
+): boolean {
+  if (!config || config.mode !== 'remote' || config.remoteAuthMode !== 'oauth' || !config.remoteUrl) {
+    return false
+  }
+
+  if (isRemoteReauthFailure(config)) {
+    return true
+  }
+
+  const message = String(errorMessage || '').toLowerCase()
+
+  return (
+    message.includes('remote gateway session has expired') ||
+    message.includes('remote hermes gateway uses oauth') ||
+    message.includes('click "sign in"')
+  )
+}
+
 // Derive the password flag + display label from the probed providers. A
 // gateway is treated as password-style only when EVERY advertised provider
 // supports password (a mixed deployment keeps the generic OAuth copy), so the

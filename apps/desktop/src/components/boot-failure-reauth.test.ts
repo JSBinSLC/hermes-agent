@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { DesktopConnectionConfig } from '@/global'
 
-import { deriveProviderShape, isRemoteReauthFailure, signInLabel } from './boot-failure-reauth'
+import { deriveProviderShape, isRemoteOauthBootFailure, isRemoteReauthFailure, signInLabel } from './boot-failure-reauth'
 
 function config(overrides: Partial<DesktopConnectionConfig> = {}): DesktopConnectionConfig {
   return {
@@ -42,6 +42,23 @@ describe('isRemoteReauthFailure', () => {
   it('false for null/undefined config', () => {
     expect(isRemoteReauthFailure(null)).toBe(false)
     expect(isRemoteReauthFailure(undefined)).toBe(false)
+  })
+})
+
+describe('isRemoteOauthBootFailure', () => {
+  it('true for an expired OAuth ticket-mint failure even when cookies looked connected', () => {
+    expect(
+      isRemoteOauthBootFailure(
+        config({ remoteOauthConnected: true }),
+        'Your remote gateway session has expired. Open Settings -> Gateway and click "Sign in" again.'
+      )
+    ).toBe(true)
+  })
+
+  it('false for non-OAuth remote errors', () => {
+    expect(isRemoteOauthBootFailure(config({ remoteAuthMode: 'token' }), 'Remote gateway session has expired')).toBe(
+      false
+    )
   })
 })
 
